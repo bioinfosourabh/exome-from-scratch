@@ -1,0 +1,29 @@
+# Conda environment for a learner's machine.
+#   conda env create -f envs/environment.yml
+#   conda activate exome-from-scratch
+#
+# Status: not yet run. The conda channels were not reachable from the
+# verification machine, so this file has not been solved or installed there.
+# The versions below are the ones that were run (built from GitHub releases
+# or source), so a solved environment should print the same version strings
+# as expected/VERSIONS.txt. If a pin is not on bioconda for your platform,
+# report it rather than loosening it silently.
+#
+# Not included: hap.py (benchmarking, documented in scripts/06_call_variants.sh
+# and not run). It has its own, older dependencies and is best kept in a
+# separate environment.
+name: exome-from-scratch
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - fastp=1.0.1
+  - jq=1.7
+  - bwa-mem2=2.2.1
+  - samtools=1.23.1
+  - bcftools=1.23.1
+  - htslib=1.23.1
+  - gatk4=4.6.2.0
+  - mosdepth=0.3.11
+  - bedtools=2.31.1
+  - ensembl-vep=115.2

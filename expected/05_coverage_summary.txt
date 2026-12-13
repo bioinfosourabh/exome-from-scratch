@@ -1,0 +1,15 @@
+targets under 95% at 20x: 33
+fraction of target bases at 20x or more: 0.9669
+
+# results/test.mosdepth.summary.txt
+chrom	length	bases	mean	min	max
+chr21	46709983	53257286	1.14	0	198
+chr21_region	54577	3449183	63.20	0	180
+total	46709983	53257286	1.14	0	198
+total_region	54577	3449183	63.20	0	180
+
+# zcat results/test.thresholds.bed.gz | head -n 4
+#chrom	start	end	region	10X	20X	30X
+chr21	10538723	10538734	TPTE	11	11	11
+chr21	10541111	10541165	TPTE	54	54	54
+chr21	10542394	10542448	TPTE	54	54	40

@@ -1,0 +1,22 @@
+number of samples:	1
+number of records:	7
+number of no-ALTs:	0
+number of SNPs:	7
+number of MNPs:	0
+number of indels:	0
+number of others:	0
+number of multiallelic sites:	0
+number of multiallelic SNP sites:	0
+Ti/Tv 0.00
+
+# grep '^TSTV' results/test.bcftools_stats.txt (columns: id, ts, tv, ts/tv, ts 1st ALT, tv 1st ALT, ts/tv 1st ALT)
+TSTV	0	0	7	0.00	0	7	0.00
+
+# bcftools query -f '%CHROM\t%POS\t%REF\t%ALT\t%QUAL\t[%GT\t%AD\t%DP]\n' results/test.vcf.gz
+chr21	14965206	T	G	469.06	1/1	0,30	30
+chr21	15847750	T	A	92.64	0/1	14,11	25
+chr21	15849765	C	G	33.32	1/1	0,2	2
+chr21	15849925	T	A	43.64	0/1	5,4	9
+chr21	25592941	A	T	121.64	0/1	4,8	12
+chr21	26924451	T	A	349.64	0/1	22,26	48
+chr21	29326046	T	A	36.31	1/1	1,3	4

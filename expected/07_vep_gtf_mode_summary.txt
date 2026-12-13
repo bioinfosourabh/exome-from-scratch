@@ -1,0 +1,52 @@
+0	Allele
+1	Consequence
+2	IMPACT
+3	SYMBOL
+4	Gene
+5	Feature_type
+6	Feature
+7	BIOTYPE
+8	EXON
+9	INTRON
+10	HGVSc
+11	HGVSp
+12	cDNA_position
+13	CDS_position
+14	Protein_position
+15	Amino_acids
+16	Codons
+17	Existing_variation
+18	DISTANCE
+19	STRAND
+20	FLAGS
+21	SYMBOL_SOURCE
+22	HGNC_ID
+23	SOURCE
+24	gnomAD
+25	gnomAD_AF
+26	chr21_gencode.sorted.gtf.gz
+variant lines:          7
+variant lines with CSQ: 7
+
+# every transcript of every variant:
+# bcftools +split-vep results/test.vep.vcf.gz -s all -d -f '%CHROM\t%POS\t%REF\t%ALT\t%SYMBOL\t%Feature\t%Consequence\t%IMPACT\t%gnomAD_AF\n'
+chr21	14965206	T	G	NRIP1	ENST00000318948.7	missense_variant	MODERATE	.
+chr21	14965206	T	G	AF127577.4	ENST00000432230.6	intron_variant&non_coding_transcript_variant	MODIFIER	.
+chr21	14965206	T	G	AF127577.1	ENST00000446301.1	downstream_gene_variant	MODIFIER	.
+chr21	15847750	T	A	USP25	ENST00000285679.10	intron_variant	MODIFIER	.
+chr21	15847750	T	A	USP25	ENST00000285681.6	intron_variant	MODIFIER	.
+chr21	15847750	T	A	USP25	ENST00000351097.9	intron_variant	MODIFIER	.
+chr21	15847750	T	A	USP25	ENST00000400183.6	missense_variant	MODERATE	.
+chr21	15849765	C	G	USP25	ENST00000285679.10	intron_variant	MODIFIER	.
+chr21	15849765	C	G	USP25	ENST00000285681.6	splice_polypyrimidine_tract_variant&intron_variant	LOW	.
+chr21	15849765	C	G	USP25	ENST00000351097.9	intron_variant	MODIFIER	.
+chr21	15849765	C	G	USP25	ENST00000400183.6	splice_polypyrimidine_tract_variant&intron_variant	LOW	.
+chr21	15849925	T	A	USP25	ENST00000285679.10	intron_variant	MODIFIER	.
+chr21	15849925	T	A	USP25	ENST00000285681.6	intron_variant	MODIFIER	.
+chr21	15849925	T	A	USP25	ENST00000351097.9	intron_variant	MODIFIER	.
+chr21	15849925	T	A	USP25	ENST00000400183.6	intron_variant	MODIFIER	.
+chr21	25592941	A	T	MRPL39	ENST00000352957.9	missense_variant	MODERATE	.
+chr21	26924451	T	A	ADAMTS5	ENST00000284987.6	missense_variant	MODERATE	.
+chr21	26924451	T	A	AP001599.1	ENST00000426771.1	intron_variant&non_coding_transcript_variant	MODIFIER	.
+chr21	29326046	T	A	BACH1	ENST00000286800.8	splice_polypyrimidine_tract_variant&intron_variant	LOW	.
+chr21	29326046	T	A	BACH1	ENST00000399921.5	splice_polypyrimidine_tract_variant&intron_variant	LOW	.

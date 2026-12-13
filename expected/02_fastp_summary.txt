@@ -1,0 +1,39 @@
+# jq '.summary.after_filtering.q30_rate' results/test.fastp.json
+0
+
+# jq '.summary' results/test.fastp.json
+{
+  "fastp_version": "1.0.1",
+  "sequencing": "paired end (108 cycles + 107 cycles)",
+  "before_filtering": {
+    "total_reads": 533472,
+    "total_bases": 53374665,
+    "q20_bases": 3854500,
+    "q30_bases": 0,
+    "q20_rate": 0.0722159,
+    "q30_rate": 0,
+    "read1_mean_length": 100,
+    "read2_mean_length": 100,
+    "gc_content": 0.492293
+  },
+  "after_filtering": {
+    "total_reads": 533472,
+    "total_bases": 53367550,
+    "q20_bases": 3854067,
+    "q30_bases": 0,
+    "q20_rate": 0.0722174,
+    "q30_rate": 0,
+    "read1_mean_length": 100,
+    "read2_mean_length": 100,
+    "gc_content": 0.492277
+  }
+}
+
+# jq '.filtering_result' results/test.fastp.json
+{
+  "passed_filter_reads": 533472,
+  "low_quality_reads": 0,
+  "too_many_N_reads": 0,
+  "too_short_reads": 0,
+  "too_long_reads": 0
+}

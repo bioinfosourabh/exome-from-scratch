@@ -1,0 +1,3 @@
+reads in R1: 266736
+reads in R2: 266736
+BED chromosome names missing from data/genome.fasta.fai: 0

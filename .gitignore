@@ -1,0 +1,6 @@
+# Test data is downloaded by data/get_test_data.sh and is never committed.
+data/*
+!data/get_test_data.sh
+
+# Pipeline outputs.
+results/

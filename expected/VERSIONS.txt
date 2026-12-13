@@ -1,0 +1,54 @@
+# Exact version strings printed by each tool on the verification machine (13 December 2026).
+# Format: command, then its output.
+
+$ fastp --version
+fastp 1.0.1
+
+$ jq --version
+jq-1.7
+
+$ bwa-mem2 version
+2.2.1
+
+$ samtools --version | head -n 2
+samtools 1.23.1
+Using htslib 1.23.1
+
+$ bcftools --version | head -n 2
+bcftools 1.23.1
+Using htslib 1.23.1
+
+$ bgzip --version | head -n 1
+bgzip (htslib) 1.23.1
+
+$ tabix --version | head -n 1
+tabix (htslib) 1.23.1
+
+$ gatk --version
+The Genome Analysis Toolkit (GATK) v4.6.2.0
+HTSJDK Version: 4.2.0
+Picard Version: 3.4.0
+
+$ java -version
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+
+$ mosdepth --version
+mosdepth 0.3.11
+
+$ bedtools --version
+bedtools v2.31.1
+
+$ vep --help | grep ensembl-vep
+  ensembl-vep          : 115.2
+
+$ bash --version | head -n 1
+GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+$ awk --version | head -n 1
+mawk 1.3.4 20240123
+$ sort --version | head -n 1
+sort (GNU coreutils) 9.4
+$ uname -srm
+Linux 6.18.44-fc-v1607 x86_64
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
