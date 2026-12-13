@@ -1,12 +1,13 @@
-targets under 95% at 20x: 33
-fraction of target bases at 20x or more: 0.9669
+targets under 95% at 20x: 40
+fraction of target bases at 20x or more: 0.9639
+bases under 20x inside targets that pass the 95% rule: 88, in 21 targets
 
 # results/test.mosdepth.summary.txt
 chrom	length	bases	mean	min	max
-chr21	46709983	53257286	1.14	0	198
-chr21_region	54577	3449183	63.20	0	180
-total	46709983	53257286	1.14	0	198
-total_region	54577	3449183	63.20	0	180
+chr21	46709983	50531925	1.08	0	187
+chr21_region	54577	3202515	58.68	0	176
+total	46709983	50531925	1.08	0	187
+total_region	54577	3202515	58.68	0	176
 
 # zcat results/test.thresholds.bed.gz | head -n 4
 #chrom	start	end	region	10X	20X	30X

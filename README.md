@@ -1,6 +1,6 @@
 # Exome from scratch
 
-A germline exome pipeline in nine short scripts, from FASTQ to a limitations table. Each script runs one stage, prints one number to check, and has been run on public test data with pinned tool versions.
+A germline exome pipeline in nine short scripts, from FASTQ to a limitations table. Each script runs one stage, prints the numbers to check, and has been run on public test data with pinned tool versions. Where a planted fault got past a check, the script header and `VERIFICATION.md` say so.
 
 No patient data. Not validated for clinical use. Educational.
 
@@ -32,6 +32,7 @@ bash scripts/08_filter_variants.sh
 bash scripts/09_limitations_table.sh
 
 bash tests/run_fixture.sh                  # step 8 must keep a missense site that also has a LOW-impact splice transcript
+bash tests/run_plants.sh                   # planted faults: the checks of steps 3, 7 and 9 must stop their scripts
 ```
 
 Compare what each script prints with the files in `expected/`.
@@ -50,7 +51,9 @@ conda activate exome-from-scratch
 
 Run the scripts from the repository root. Inputs are read from `data/` and outputs are written to `results/`. Every variable sits at the top of its script and can be overridden from the environment, for example `SAMPLE=mysample THREADS=8 bash scripts/02_fastp_qc.sh`.
 
-Step 3 aligns with one bwa-mem2 thread by default (`ALIGN_THREADS=1`), because 2-thread runs of bwa-mem2 2.2.1 were not reproducible on the verification machine and the expected values were produced with 1 thread. For speed on your own data, `ALIGN_THREADS=8 bash scripts/03_align.sh` works, but reads with low mapping quality may then be placed differently from run to run.
+Step 3 passes `-K 100000000` to `bwa-mem2 mem` (`BATCH_BASES`), which fixes the number of input bases read per batch. Without that option bwa-mem2 2.2.1 was not repeatable on the verification machine, with 2 threads and with 1: reads that map equally well to several places were placed differently from run to run. With it, 12 one-thread runs and 5 two-thread runs gave identical alignment records, and so did the three full runs behind `expected/`. The default is still one thread (`ALIGN_THREADS=1`). More threads were not tested beyond 2, and the test reads fit in a single batch, so whether the option is enough on larger data is not shown here. Details: `VERIFICATION.md`, "Review of parts 3 to 9".
+
+Scripts 3, 7 and 9 stop with exit code 1 and a line starting `CHECK failed` when their check fails. The other scripts print their numbers and leave the judgement to you.
 
 ## The nine steps
 
@@ -60,15 +63,40 @@ Step 3 aligns with one bwa-mem2 thread by default (`ALIGN_THREADS=1`), because 2
 |---|---|---|---|---|---|
 | 1 Check inputs | `scripts/01_check_inputs.sh` | zcat, wc, comm (GNU coreutils 9.4) | yes | Reads in R1 equal reads in R2. No BED chromosome name missing from the `.fai` | 266,736 and 266,736. 0 missing |
 | 2 Read QC | `scripts/02_fastp_qc.sh` | fastp 1.0.1, jq 1.7 | yes | `q30_rate` after filtering, a fraction. 0.85 or more is a common line, from Illumina's specifications for 2 x 100 and 2 x 150 runs (lower for the longest reads) | 0 (see the note on the test reads) |
-| 3 Align | `scripts/03_align.sh` | bwa-mem2 2.2.1 (1 thread), samtools 1.23.1 | yes | Percentage on the `primary mapped` line. More than 99% is a common convention | 100.00% (533,472 of 533,472) |
-| 4 Mark duplicates | `scripts/04_mark_duplicates.sh` | GATK 4.6.2.0 MarkDuplicates (Picard 3.4.0) | yes | `PERCENT_DUPLICATION`, a fraction. Under about 0.10 to 0.20 is a convention | 0.000532 |
-| 5 Coverage | `scripts/05_coverage.sh` | mosdepth 0.3.11 | yes | Fraction of target bases at 20x or more. 0.95 or more is a common laboratory target | 0.9669. 33 of 338 targets under 95% at 20x |
-| 6 Call variants | `scripts/06_call_variants.sh` | GATK 4.6.2.0 HaplotypeCaller and GenotypeGVCFs, bcftools 1.23.1 | yes | Ti/Tv of the SNVs. Near 3.0 to 3.3 is a common convention for the coding targets of a real exome; the 100-base padding used here lowers it | 0.00 from 7 SNVs (see the note on the test reads) |
+| 3 Align | `scripts/03_align.sh` | bwa-mem2 2.2.1 (1 thread, `-K 100000000`), samtools 1.23.1 | yes | Percentage on the `primary mapped` line, read against your laboratory's past runs (no published pass mark is quoted). Contig names and lengths of the BAM header equal the reference index | 100.00% (533,472 of 533,472). 1 contig compared, equal |
+| 4 Mark duplicates | `scripts/04_mark_duplicates.sh` | GATK 4.6.2.0 MarkDuplicates (Picard 3.4.0) | yes | For every library: `PERCENT_DUPLICATION`, a fraction, with `ESTIMATED_LIBRARY_SIZE` beside it. Under about 0.10 to 0.20 is a convention | One library: 0.000532, estimated library size 250,432,536 |
+| 5 Coverage | `scripts/05_coverage.sh` | mosdepth 0.3.11, without `--fast-mode` | yes | The named list of targets under 95% at 20x, beside the fraction of target bases at 20x or more. 0.95 or more is a common laboratory target | 40 of 338 targets under 95% at 20x. 0.9639. Mean target depth 58.68x |
+| 6 Call variants | `scripts/06_call_variants.sh` | GATK 4.6.2.0 HaplotypeCaller and GenotypeGVCFs, bcftools 1.23.1 | yes | Ti/Tv of the SNVs. GATK's documentation gives 3.0 to 3.3 for a human exome and says the value moves with the flanking sequence; the 100-base padding used here takes in such flanks | 0.00 from 7 SNVs (see the note on the test reads) |
 | 6 Benchmark | comment in `scripts/06_call_variants.sh` | hap.py | no, not yet run | Precision and recall against a truth set | none. The test sample has no truth set |
-| 7 Annotate | `scripts/07_annotate_vep.sh` | Ensembl VEP 115.2 | gtf mode: yes. cache mode: no, not yet run | Every variant line has a CSQ annotation | 7 of 7 |
-| 8 Filter | `scripts/08_filter_variants.sh` | bcftools 1.23.1 with the split-vep plugin | yes, on the gtf-mode output of step 7 | Count of sites before and after. Tens of rare, protein-altering survivors for a real exome, not thousands | 7 before, 4 after. 2 low-impact splice variants listed for review |
-| 8 Test | `tests/run_fixture.sh` | bcftools 1.23.1 with the split-vep plugin | yes | The review's NRIP1 test record is kept | kept, 1 of 1 |
-| 9 Limitations table | `scripts/09_limitations_table.sh` | bedtools 2.31.1 | yes | Count of targets under the coverage threshold, each one named | 33 targets, 33 target and gene rows |
+| 7 Annotate | `scripts/07_annotate_vep.sh` | Ensembl VEP 115.2 | gtf mode: yes. cache mode: no, not yet run | Variant lines in the input equal output lines with a CSQ annotation | 7 in, 7 out with CSQ |
+| 8 Filter | `scripts/08_filter_variants.sh` | bcftools 1.23.1 with the split-vep plugin | yes, on the gtf-mode output of step 7 | The count at every step: sites in, found in the frequency file, with a HIGH or MODERATE transcript, and of those below 0.01 and frequency unknown. No number to expect is given | 7 in, 0 found in the frequency file, 4 HIGH or MODERATE: 0 below 0.01, 4 frequency unknown. 2 low-impact splice entries listed for review |
+| 8 Test | `tests/run_fixture.sh` | bcftools 1.23.1 with the split-vep plugin | yes | The review's NRIP1 test record passes the impact test and is reported as frequency unknown | 1 of 1, frequency unknown |
+| 9 Limitations table | `scripts/09_limitations_table.sh` | bedtools 2.31.1 | yes | The set of targets under the coverage threshold equals the set of targets in the table, by coordinates | 40 targets, 40 distinct targets in the table, 0 missing. 40 target and gene rows, 20 gene names |
+| 3, 7, 9 Planted faults | `tests/run_plants.sh` | the tools of those steps | yes | Each planted fault stops its script with `CHECK failed`; each control runs clean | 3 of 3 plants stopped, 4 of 4 controls clean |
+
+### What each check was shown to catch, and what got past it
+
+Every line below was planted and measured on the verification machine; the commands and outputs are in `VERIFICATION.md`, "Review of parts 3 to 9". The planted reads and files are simulated faults built from the test data.
+
+| Step | Fault planted | What the check printed | Caught |
+|---|---|---|---|
+| 3 | 10% random-sequence read pairs added | `primary mapped` 90.91% | yes |
+| 3 | 0.5% random-sequence read pairs added | `primary mapped` 99.50% | no, unless your own line is tighter than that |
+| 3 | The same reads aligned to GRCh37 chr21 (wrong build) | `primary mapped` 100.00%, the identical line | not by the mapping rate. The contig check stopped: 48,129,895 against 46,709,983 bases |
+| 3 | A target file on another build | nothing: a BED has no lengths | no. It shows in step 5: 338 of 338 targets under threshold |
+| 4 | 80,000 read pairs sequenced twice, one library | 0.223349 | yes |
+| 4 | A thin library of 20,000 fragments, 2,000 read pairs | 0.047, estimated library size 20,604 | not by the fraction; the library size shows it |
+| 4 | The same thin library, 60,000 read pairs | 0.6729, estimated library size 20,784 | yes |
+| 4 | 80,000 pairs repeated under a second library name | 0.000532 and 0.0005, one line per library | no |
+| 5 | mosdepth run with `--fast-mode` | 33 targets under threshold, where the default counts 40 | the 7 extra targets pass only when overlapping mates are counted twice |
+| 7 | One variant on a sequence that the annotation does not have | 8 lines in, 7 out with CSQ | yes, the script stops |
+| 7 | Only the first 2,000 lines of the GTF | 7 in, 7 out with CSQ | no. Sites with a missense transcript fell from 4 to 2 |
+| 8 | Frequency file cut off at 25 Mb, on 3,287 gnomAD sites | found in the frequency file: 1,376 of 3,287 (3,287 with the whole file) | yes, in that count. No error is raised |
+| 8 | Frequency file with positions shifted by 1,000, same sites | found in the frequency file: 32 of 3,287 | yes, in that count. No error is raised |
+| 8 | Either broken frequency file, on the 7 test variants | found in the frequency file: 0, as with the right file | no. None of the 7 is in gnomAD |
+| 9 | A gap outside every gene plus a target in two genes, join without `-loj` | 41 targets, 41 rows; the set comparison lists the missing gap | yes, the script stops. Counting rows alone would pass |
+
+What no script here checks: bases under 20x inside targets that pass the 95% rule (88 bases in 21 targets on the test data; step 5 prints the count), anything outside `targets.bed`, and the wording of a report. Steps 6 to 8 apply no variant quality filter: two of the 7 calls rest on depths of 2 and 4 and still reach the review lists.
 
 ### Two numbers that the test data cannot show
 
@@ -81,7 +109,9 @@ Both commands still need a run on a real public exome before their expected valu
 
 ### What step 7 and step 8 do and do not cover
 
-VEP normally reads a local cache downloaded from Ensembl. That download host was not reachable from the verification machine, so the cache-mode route is not yet run and its command is not in this repository: it will be added once it has run on the test data. `scripts/07_annotate_vep.sh` stops with a message if `VEP_MODE` is anything other than `gtf`. The gtf mode was run instead: it takes transcripts from the pinned GENCODE GTF and allele frequencies from the public gnomAD subset. It gives consequence, impact and gene symbol. It does not give MANE Select flags, so step 8 was run with every transcript tested (`TRANSCRIPTS=all`, the only value the script accepts), not the MANE rule: a site is kept when any transcript is HIGH or MODERATE impact and its frequency is below 0.01 or missing.
+VEP normally reads a local cache downloaded from Ensembl. That download host was not reachable from the verification machine, so the cache-mode route is not yet run and its command is not in this repository: it will be added once it has run on the test data. `scripts/07_annotate_vep.sh` stops with a message if `VEP_MODE` is anything other than `gtf`. The gtf mode was run instead: it takes transcripts from the pinned GENCODE GTF and allele frequencies from the public gnomAD subset. It gives consequence, impact and gene symbol. It does not give MANE Select flags, so step 8 was run with every transcript tested (`TRANSCRIPTS=all`, the only value the script accepts), not the MANE rule: a site passes the impact test when any transcript is HIGH or MODERATE. Such a site goes to `results/<sample>.rare_protein_altering.vcf.gz` when its frequency is below 0.01, and to `results/<sample>.frequency_unknown.vcf.gz` when the frequency file does not have it. A variant with no frequency is never counted as rare.
+
+Step 7 copies one frequency, the overall gnomAD `AF`, and the records of the test gnomAD file carry only `AC` and `AF`. On a full gnomAD file, use the highest frequency across continental population groups, not only the global figure (Gudmundsson et al. 2022, Hum Mutat 43:1012-1030, doi:10.1002/humu.24309; Ghosh et al. 2018, Hum Mutat 39:1525-1530, doi:10.1002/humu.23642). That was not run here.
 
 Step 8 does not use split-vep's "worst transcript" rule. That rule ranks consequences on split-vep's own severity scale, which does not list `splice_polypyrimidine_tract_variant`, and so can judge a missense site on a LOW-impact splice transcript and drop it. `tests/run_fixture.sh` checks this case.
 
@@ -110,6 +140,7 @@ README.md              this file
 VERIFICATION.md        what was run, with exit codes and observed values
 scripts/               one script per step, 01 to 09
 tests/run_fixture.sh   test for step 8, on the record in tests/fixtures/
+tests/run_plants.sh    planted faults for the checks of steps 3, 7 and 9
 envs/environment.yml   conda pins for a learner's machine (not yet tested)
 data/get_test_data.sh  downloads the test data by pinned URL
 expected/              key output of every step that was run, and VERSIONS.txt
@@ -118,7 +149,7 @@ expected/              key output of every step that was run, and VERSIONS.txt
 ## Notes for other systems
 
 - The scripts were run under bash 5.2 with mawk 1.3.4 and GNU coreutils. They are not yet run on macOS. There, `zcat` expects `.Z` files, so use `gzip -cd` in its place, and use `shasum -a 256` in place of `sha256sum`.
-- GATK 4.6.2.0 documents Java 17. It was run here under OpenJDK 21.0.13 and completed without error. The conda package installs its own Java.
+- GATK 4.6.2.0's README says "Java 17 is needed to run or build GATK". It was run here under OpenJDK 21.0.13.1 and completed without error; that is what was used, not a requirement. The conda package installs its own Java.
 
 ## Licence
 

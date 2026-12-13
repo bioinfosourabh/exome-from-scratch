@@ -1,10 +1,15 @@
-variant sites before the filter: 1
-variant sites after the filter:  1
-chrom	pos	ref	alt	gene	consequence	impact	gnomad_af	genotype
-chr21	14965206	T	G	NRIP1	missense_variant	MODERATE	.	1/1
+variant sites in:                              1
+found in the frequency file:                   0
+with a HIGH or MODERATE transcript:            1
+  of those, frequency below 0.01:              0
+  of those, frequency unknown (not in the file): 1
+NOTE: no variant was found in the frequency file, so the frequency filter removed nothing and was not exercised.
+chrom	pos	ref	alt	gene	consequence	impact	gnomad_af	frequency_status	genotype
+chr21	14965206	T	G	NRIP1	missense_variant	MODERATE	.	unknown	1/1
 14965206 BACH1 splice_polypyrimidine_tract_variant&intron_variant LOW .
 14965206 NRIP1 missense_variant MODERATE .
 low-impact splice entries set aside for review: 1
-fixture records kept by step 8: 1 of 1
+fixture records with a HIGH or MODERATE transcript, frequency unknown: 1 of 1
+fixture records counted as below the frequency ceiling: 0 of 1
 for information, kept with the old -s worst rule: 0 of 1
-PASS: chr21:14965206 kept
+PASS: chr21:14965206 kept, as frequency unknown

@@ -2,8 +2,11 @@
 # Step 3. Align reads with bwa-mem2, sort and index with samtools.
 # Number to check: the percentage on the "primary mapped" line of samtools flagstat.
 # (The "mapped" line also counts secondary and supplementary alignments.)
-# More than 99% is a common convention when the reads and the reference are the
-# same species and build.
+# No published pass mark is quoted here: read it against your laboratory's past runs
+# of the same kit. It falls when reads that do not belong to this reference are mixed in.
+# It cannot catch a wrong genome build: the test reads aligned to GRCh37 chr21 print the
+# same 100.00% (VERIFICATION.md, "Review of parts 3 to 9"). The contig check at the end
+# of this script is what catches that.
 set -euo pipefail
 
 # Variables.
@@ -12,31 +15,60 @@ DATA_DIR="${DATA_DIR:-data}"
 OUT_DIR="${OUT_DIR:-results}"
 # Threads for samtools sort. The sorted output does not depend on this number.
 THREADS="${THREADS:-2}"
-# Threads for bwa-mem2 mem. The default is 1 because 2-thread runs of bwa-mem2 2.2.1
-# were not reproducible on the verification machine: reads that map equally well to
-# several places (mapping quality 0) were placed differently from run to run, and
-# PERCENT_DUPLICATION in step 4 changed in 2 of 9 runs (VERIFICATION.md, correction 10).
-# The expected values in expected/ were produced with 1 thread. More threads are
-# faster; set ALIGN_THREADS=8, for example, and accept small run-to-run differences.
+# Threads for bwa-mem2 mem, and the number of input bases it reads per batch (-K).
+# The bwa-mem2 help describes -K as "process INT input bases in each batch regardless
+# of nThreads (for reproducibility)". Without -K, bwa-mem2 2.2.1 was not repeatable on
+# the verification machine, with 2 threads and with 1: reads that map equally well to
+# several places (mapping quality 0) were placed differently from run to run, and the
+# duplicate count in step 4 moved between 142, 143 and 144 pairs. With -K 100000000
+# every run recorded in VERIFICATION.md gave identical alignment records. The test
+# reads (about 53 million bases) fit in one such batch; data larger than one batch was
+# not tested here.
 ALIGN_THREADS="${ALIGN_THREADS:-1}"
+BATCH_BASES="${BATCH_BASES:-100000000}"
 REF="${REF:-${DATA_DIR}/genome.fasta}"
+# The reference index that the later steps (targets, calling, annotation) are built on.
+# Normally the index of REF itself. Point it elsewhere to compare a BAM that came from
+# another run or another laboratory.
+REF_FAI="${REF_FAI:-${REF}.fai}"
 R1="${R1:-${OUT_DIR}/${SAMPLE}.trimmed_1.fastq.gz}"
 R2="${R2:-${OUT_DIR}/${SAMPLE}.trimmed_2.fastq.gz}"
 READ_GROUP="@RG\tID:${SAMPLE}\tSM:${SAMPLE}\tPL:ILLUMINA\tLB:${SAMPLE}_lib1\tPU:${SAMPLE}_unit1"
+BAM="${BAM:-${OUT_DIR}/${SAMPLE}.sorted.bam}"
 
 mkdir -p "${OUT_DIR}"
 
-# Build the bwa-mem2 index once. It is written next to the reference.
-if [ ! -s "${REF}.bwt.2bit.64" ]; then
-  bwa-mem2 index "${REF}"
+if [ -z "${SKIP_ALIGN:-}" ]; then
+  # Build the bwa-mem2 index once. It is written next to the reference.
+  if [ ! -s "${REF}.bwt.2bit.64" ]; then
+    bwa-mem2 index "${REF}"
+  fi
+
+  # Align with a read group, and pipe straight into a coordinate sort.
+  # GATK refuses a BAM without a read group, so it is set here.
+  bwa-mem2 mem -t "${ALIGN_THREADS}" -K "${BATCH_BASES}" -R "${READ_GROUP}" "${REF}" "${R1}" "${R2}" \
+    | samtools sort -@ "${THREADS}" -o "${BAM}" -
+
+  samtools index "${BAM}"
 fi
 
-# Align with a read group, and pipe straight into a coordinate sort.
-# GATK refuses a BAM without a read group, so it is set here.
-bwa-mem2 mem -t "${ALIGN_THREADS}" -R "${READ_GROUP}" "${REF}" "${R1}" "${R2}" \
-  | samtools sort -@ "${THREADS}" -o "${OUT_DIR}/${SAMPLE}.sorted.bam" -
-
-samtools index "${OUT_DIR}/${SAMPLE}.sorted.bam"
-
 # Mapping summary. The "primary mapped" line carries the number to check.
-samtools flagstat "${OUT_DIR}/${SAMPLE}.sorted.bam" | tee "${OUT_DIR}/${SAMPLE}.flagstat.txt"
+samtools flagstat "${BAM}" | tee "${OUT_DIR}/${SAMPLE}.flagstat.txt"
+
+# Contig check: every sequence name and length in the BAM header must equal the
+# reference index that the later steps use. Two builds can name a chromosome the same
+# way (GRCh37 and GRCh38 both have "chr21" in UCSC naming) and differ in length.
+# A BED file has no lengths, so this cannot check the target file: a target file on
+# another build shows up in step 5 instead, as almost no target reaching 20x.
+# Equal names and lengths do not prove equal sequence.
+header_contigs=$(samtools view -H "${BAM}" | awk -F'\t' '$1 == "@SQ" {
+  name = ""; len = ""
+  for (i = 2; i <= NF; i++) { if ($i ~ /^SN:/) name = substr($i, 4); if ($i ~ /^LN:/) len = substr($i, 4) }
+  print name "\t" len }')
+if diff <(echo "${header_contigs}") <(cut -f1,2 "${REF_FAI}") > "${OUT_DIR}/${SAMPLE}.contig_check.txt"; then
+  echo "contig names and lengths: BAM header equals ${REF_FAI}; contigs compared: $(echo "${header_contigs}" | wc -l)"
+else
+  echo "CHECK failed: contig names or lengths differ between the BAM header (<) and ${REF_FAI} (>)" >&2
+  cat "${OUT_DIR}/${SAMPLE}.contig_check.txt" >&2
+  exit 1
+fi

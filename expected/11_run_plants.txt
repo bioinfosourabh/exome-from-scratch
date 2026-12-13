@@ -1,0 +1,9 @@
+ok    step 3 control (unchanged BAM): exit 0
+ok    step 3 plant (header length of another build): exit 1, CHECK failed: contig names or lengths differ between the BAM header (<) and data/genome.fasta.fai (>)
+ok    step 7 control (unchanged VCF): exit 0
+ok    step 7 plant (variant on a sequence missing from the annotation): exit 1, CHECK failed: 8 variant lines went in and 7 came out with an annotation.
+ok    step 9 control (unchanged files): exit 0
+ok    step 9 plant with -loj (gap kept, shown with gene '.'): exit 0
+ok    step 9 plant without -loj (gap dropped, two-gene target adds a row): exit 1, CHECK failed: the table does not hold exactly the targets under threshold.
+step 9 plant without -loj: targets 41, table rows 41 (equal counts, different sets)
+PASS: every planted fault stopped its script, and every control ran clean

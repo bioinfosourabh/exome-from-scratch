@@ -25,8 +25,9 @@
 24	gnomAD
 25	gnomAD_AF
 26	chr21_gencode.sorted.gtf.gz
-variant lines:          7
-variant lines with CSQ: 7
+variant lines in the input:      7
+variant lines in the output:     7
+output lines with CSQ:           7
 
 # every transcript of every variant:
 # bcftools +split-vep results/test.vep.vcf.gz -s all -d -f '%CHROM\t%POS\t%REF\t%ALT\t%SYMBOL\t%Feature\t%Consequence\t%IMPACT\t%gnomAD_AF\n'

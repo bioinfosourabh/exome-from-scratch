@@ -1,20 +1,26 @@
-targets under threshold: 33
-rows (target and gene pairs): 33
+targets under threshold: 40
+distinct targets in the table: 40
+rows (target and gene pairs): 40
+targets under threshold that are missing from the table: 0
 
 # targets under threshold per gene
       6 USP25
       5 CYYR1
       3 JAM2
       3 LTN1
+      2 APP
+      2 CCT8
       2 GABPA
       2 IGHV1OR21-1
+      2 MRPL39
       2 POTED
       2 TMPRSS15
-      1 APP
       1 ATP5PF
       1 BTG3
-      1 CCT8
+      1 CHODL
       1 CXADR
       1 GRIK1
       1 LIPI
+      1 N6AMT1
       1 NCAM2
+      1 USP16

@@ -1,0 +1,7 @@
+contig names and lengths: BAM header equals data/genome.fasta.fai; contigs compared: 1
+
+# samtools view -H results/test.sorted.bam | grep '^@SQ'
+@SQ	SN:chr21	LN:46709983
+
+# cut -f1,2 data/genome.fasta.fai
+chr21	46709983

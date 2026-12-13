@@ -2,12 +2,18 @@
 # Step 6. Call germline variants with GATK HaplotypeCaller in GVCF mode,
 # then genotype the GVCF.
 # Number to check: the transition to transversion ratio (Ti/Tv) of the SNVs.
-# Near 3.0 to 3.3 is a common convention for the coding targets of a real human
-# exome, and near 2.0 to 2.1 genome-wide (GATK, "Evaluating the quality of a
-# germline short variant callset"). The 100-base interval padding used below takes
-# in intronic flanks, which lowers the exome value, as GATK notes. A value far below
-# the expected range suggests many false positive calls. The ratio needs the
-# thousands of SNVs of a real exome; the test data gives only 7.
+# Near 3.0 to 3.3 is the value GATK's documentation gives for a human exome, and 2.0 to
+# 2.1 for a whole genome ("Evaluating the quality of a germline short variant callset",
+# gatk.broadinstitute.org, read 13 December 2026). The same page says the exome value
+# moves with the length of the flanking sequence, and the 100-base padding used below
+# takes in intronic flanks. General background from that page, not measured here:
+# a ratio that is too low suggests more false positive calls. The ratio is defined on
+# SNVs only, so it says nothing about indels, and it needs the thousands of SNVs of a
+# real exome; the test data gives only 7.
+# No variant quality filter is applied in steps 6 to 8: the raw calls of GenotypeGVCFs
+# go straight to annotation, whatever their depth or quality (the test data has calls
+# at depth 2 and 4). That keeps the steps short; it is not a recommended route for a
+# real sample.
 set -euo pipefail
 
 # Variables.

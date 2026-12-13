@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Step 8. Keep rare, protein-altering variants with bcftools.
-# Number to check: the count of variant sites before and after the filter.
-# A real exome gives tens of survivors, not thousands. Every survivor has at least
-# one transcript with HIGH or MODERATE impact, and a frequency below AF_MAX or none.
-# Splice-region variants have LOW impact and are dropped by an impact filter,
-# so every transcript above MODIFIER is listed as well, before anything is discarded.
+# Step 8. Sort variants by impact and population frequency with bcftools.
+# Numbers to check: the count at every step of the filter, and how many variants
+# were found in the frequency file at all.
+#   variant sites in
+#   found in the frequency file            (0 here means the frequency filter did nothing)
+#   with a HIGH or MODERATE transcript
+#     of those, frequency below AF_MAX     -> rare, protein-altering
+#     of those, not in the frequency file  -> frequency unknown
+# A variant that is not in the frequency file is reported as "frequency unknown". It is
+# never counted as rare: absence can mean a new variant, and it can equally mean a
+# frequency file that is truncated or on another build, which raises no error.
+# No number of variants to expect is given: it depends on the sample, the targets and
+# the frequency file.
+# Splice-region variants have LOW impact and fail an impact filter, so every transcript
+# above MODIFIER is listed as well, before anything is discarded.
+# Steps 6 to 8 apply no variant quality filter (see the note in step 6).
 set -euo pipefail
 
 # Variables.
@@ -16,8 +26,8 @@ AF_FIELD="${AF_FIELD:-gnomAD_AF}"
 # Frequency ceiling. 0.01 is a convention, and stricter values are common for dominant disease.
 AF_MAX="${AF_MAX:-0.01}"
 # Transcript rule.
-#   all   Every transcript is tested; a site is kept when any transcript passes
-#         (run and verified). The default.
+#   all   Every transcript is tested; a site passes the impact test when any transcript
+#         does (run and verified). The default.
 # Do not use "worst" with this filter. "worst" picks one transcript by split-vep's
 # own severity scale, which does not list splice_polypyrimidine_tract_variant (and
 # some other newer VEP terms) and so ranks it above missense_variant. A site with a
@@ -30,46 +40,60 @@ if [ "${TRANSCRIPTS}" != "all" ]; then
 fi
 
 IN_VCF="${IN_VCF:-${OUT_DIR}/${SAMPLE}.vep.vcf.gz}"
-OUT_VCF="${OUT_VCF:-${OUT_DIR}/${SAMPLE}.rare_protein_altering.vcf.gz}"
+SPLIT_VCF="${OUT_DIR}/${SAMPLE}.split.vcf.gz"
+RARE_VCF="${RARE_VCF:-${OUT_DIR}/${SAMPLE}.rare_protein_altering.vcf.gz}"
+UNKNOWN_VCF="${UNKNOWN_VCF:-${OUT_DIR}/${SAMPLE}.frequency_unknown.vcf.gz}"
 
-# CSQ subfields to split into INFO tags with the prefix vep_, and the filter on them.
+mkdir -p "${OUT_DIR}"
+
+# Turn CSQ subfields into INFO tags with the prefix vep_, one value per transcript.
 # The prefix matters: VEP declares INFO/gnomAD_AF as a string in the header, and
 # without a prefix the numeric comparison fails with
 # "cannot use arithmetic operators to compare strings and numbers".
-# A variant absent from gnomAD has a missing frequency (".") and is kept as rare.
 # The frequency is per allele, so it is the same on every transcript of a site.
-COLUMNS="vep_SYMBOL,vep_Consequence,vep_IMPACT,vep_${AF_FIELD}:Float"
-FILTER="(vep_IMPACT=\"HIGH\" || vep_IMPACT=\"MODERATE\") && (vep_${AF_FIELD}<${AF_MAX} || vep_${AF_FIELD}=\".\")"
-
-mkdir -p "${OUT_DIR}" "$(dirname "${OUT_VCF}")"
-
-# Keep a site when any selected transcript passes the filter.
 bcftools +split-vep "${IN_VCF}" \
   -p vep_ \
   -s "${TRANSCRIPTS}" \
-  -c "${COLUMNS}" \
-  -i "${FILTER}" \
-  -Oz -o "${OUT_VCF}"
-tabix -f -p vcf "${OUT_VCF}"
+  -c "vep_SYMBOL,vep_Consequence,vep_IMPACT,vep_${AF_FIELD}:Float" \
+  -Oz -o "${SPLIT_VCF}"
 
-# Count before and after.
-echo "variant sites before the filter: $(bcftools view -H "${IN_VCF}" | wc -l)"
-echo "variant sites after the filter:  $(bcftools view -H "${OUT_VCF}" | wc -l)"
+IMPACT="vep_IMPACT=\"HIGH\" || vep_IMPACT=\"MODERATE\""
+count() { bcftools view -H "$@" "${SPLIT_VCF}" | wc -l; }
 
-# Survivors as a table: one row for each transcript that passes the filter
+n_in=$(count)
+n_freq=$(count -i "vep_${AF_FIELD}!=\".\"")
+n_impact=$(count -i "${IMPACT}")
+bcftools view -i "(${IMPACT}) && vep_${AF_FIELD}<${AF_MAX}" -Oz -o "${RARE_VCF}" "${SPLIT_VCF}"
+bcftools view -i "(${IMPACT}) && vep_${AF_FIELD}=\".\"" -Oz -o "${UNKNOWN_VCF}" "${SPLIT_VCF}"
+tabix -f -p vcf "${RARE_VCF}"
+tabix -f -p vcf "${UNKNOWN_VCF}"
+n_rare=$(bcftools view -H "${RARE_VCF}" | wc -l)
+n_unknown=$(bcftools view -H "${UNKNOWN_VCF}" | wc -l)
+
+echo "variant sites in:                              ${n_in}"
+echo "found in the frequency file:                   ${n_freq}"
+echo "with a HIGH or MODERATE transcript:            ${n_impact}"
+echo "  of those, frequency below ${AF_MAX}:              ${n_rare}"
+echo "  of those, frequency unknown (not in the file): ${n_unknown}"
+if [ "${n_in}" -gt 0 ] && [ "${n_freq}" -eq 0 ]; then
+  echo "NOTE: no variant was found in the frequency file, so the frequency filter removed nothing and was not exercised."
+fi
+
+# Both groups as one table: one row for each transcript of HIGH or MODERATE impact
 # (-d writes one line per transcript; the filter then applies to each line).
 {
-  printf 'chrom\tpos\tref\talt\tgene\tconsequence\timpact\tgnomad_af\tgenotype\n'
+  printf 'chrom\tpos\tref\talt\tgene\tconsequence\timpact\tgnomad_af\tfrequency_status\tgenotype\n'
   bcftools +split-vep "${IN_VCF}" \
     -p vep_ -s "${TRANSCRIPTS}" -d \
-    -c "${COLUMNS}" \
-    -i "${FILTER}" \
-    -f "%CHROM\t%POS\t%REF\t%ALT\t%vep_SYMBOL\t%vep_Consequence\t%vep_IMPACT\t%vep_${AF_FIELD}\t[%GT]\n"
-} > "${OUT_DIR}/${SAMPLE}.rare_protein_altering.tsv"
-cat "${OUT_DIR}/${SAMPLE}.rare_protein_altering.tsv"
+    -c "vep_SYMBOL,vep_Consequence,vep_IMPACT,vep_${AF_FIELD}:Float" \
+    -i "(${IMPACT}) && (vep_${AF_FIELD}<${AF_MAX} || vep_${AF_FIELD}=\".\")" \
+    -f "%CHROM\t%POS\t%REF\t%ALT\t%vep_SYMBOL\t%vep_Consequence\t%vep_IMPACT\t%vep_${AF_FIELD}\t[%GT]\n" \
+    | awk -F'\t' -v OFS='\t' -v max="${AF_MAX}" '{ print $1, $2, $3, $4, $5, $6, $7, $8, ($8 == "." ? "unknown" : "below_" max), $9 }'
+} > "${OUT_DIR}/${SAMPLE}.protein_altering.tsv"
+cat "${OUT_DIR}/${SAMPLE}.protein_altering.tsv"
 
 # Splice check: every transcript above MODIFIER, whatever the filter did, so LOW-impact
-# splice variants are seen together with the survivors. Review the LOW splice lines by hand.
+# splice variants are seen together with the others. Review the LOW splice lines by hand.
 bcftools +split-vep "${IN_VCF}" -s all -d \
   -f "%POS %SYMBOL %Consequence %IMPACT %${AF_FIELD}\n" \
   | awk '$4 != "MODIFIER"' | sort -u \
