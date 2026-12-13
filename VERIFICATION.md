@@ -297,7 +297,71 @@ the same files with -loj (the default): exit 0, the gap is in the table with gen
 
 ### Still not shown
 
-- Why bwa-mem2 2.2.1 varies without `-K`, and whether `-K` is enough with more than 2 threads, on another machine or on data larger than one batch.
+- Why bwa-mem2 2.2.1 varies without `-K`, and whether `-K` is enough with more than 2 threads, on another machine or on data larger than one batch. (Data larger than one batch was tested later the same day: see correction 23 in "Second review of parts 3 to 9". `-K` was not enough there on a busy machine.)
 - Any of the planted faults on real data. The read sets are copies, re-samples and random bases; the site list is a gnomAD subset, not a sample.
 - The GRCh37 chr21 sequence was taken from the hap.py repository and was not compared with another source; its length, 48,129,895, is the GRCh37 length of chromosome 21.
 - A frequency by population group, the Ensembl cache with MANE Select, hap.py benchmarking, a real exome, the conda environment and macOS remain not run (see "Not yet run").
+
+## Second review of parts 3 to 9 (14 December 2026)
+
+A second independent reviewer re-ran everything and found four blockers and fourteen smaller points (`exome-cards/review2/REVIEW2.md` in the workspace this repository was prepared in). None needed a change to a command. No command line of any script changed in this round: only comments, this file and the README (the non-comment lines of scripts 3, 4, 5, 8 and `tests/run_fixture.sh` were compared before and after and are identical), so `expected/` stands as it was. Evidence paths below are under `repo/_work/review39b/` of that workspace.
+
+### Corrections 23 to 29
+
+23. **Alignment repeatability (supersedes the conclusion of correction 15).** Correction 15 added `-K 100000000` and reported identical alignment records in 12 one-thread and 5 two-thread runs. That is true, and it is true because the trimmed test reads (53,367,550 bases) fit in one batch of 100,000,000. It does not show that `-K` makes bwa-mem2 2.2.1 repeatable. The second reviewer set `-K` so that the same reads span several batches and saw the records differ between runs. Repeated here on 14 December, one thread, 4 runs per setting, every run in a fresh folder, checksum of `samtools view` (first 16 hex of SHA-256):
+
+    | Setting | Batches | Idle machine (`multibatch/`) | Both cores kept busy (`loadtest/`) | Second reviewer, other jobs running |
+    |---|---|---|---|---|
+    | `-K 100000000` | 1 | 1 record set in 4 runs (`5aa05e0c809535ff`) | 1 in 4, the same | 1 in 10, the same |
+    | `-K 20000000` | 3 | 1 in 4 (`b655497662dde282`) | 1 in 4, the same | 2 in 4 |
+    | `-K 10000000` | 6 | 1 in 4 (`c47f61acdabe440c`) | 2 in 4 | 4 in 4 |
+    | no `-K` (10,000,000 per thread) | 6 | 1 in 4 (`c47f61acdabe440c`) | 4 in 4 | 4 in 4 |
+
+    - **One batch:** identical in every run on record: 25 test runs here (the 17 of correction 15, 4 idle, 4 busy), the three full runs behind `expected/`, and the reviewer's 10.
+    - **More than one batch:** the records differed from run to run when the machine was busy, with `-K` or without, and did not differ in the 12 runs made on an idle machine. "Busy" in `loadtest/` means two `yes > /dev/null` loops running beside the alignment on a 2-core machine.
+    - **Different batch sizes** give different record sets from one another (three checksums above), whatever the load.
+    - **Downstream:** in the 16 idle runs every later number was identical: 142 duplicate pairs, 0.000532, 40 targets under threshold, 0.9639, mean depth 58.68x, 7 SNVs, identical variant records. In the 4 busy runs whose records differed, the duplicate count read 143, 143, 143 and 144 pairs (0.000536 three times and 0.00054 once); targets under threshold, the fraction at 20x, the mean depth and the 7 variant records were the same as in every other run.
+    - **What this supports:** on this test data, a one-batch alignment was repeatable. With more than one batch, do not expect identical BAM files from two runs; compare the numbers of the later steps within a tolerance you set beforehand. A real exome is many batches at any usual `-K`.
+    - **Not shown:** the cause (the pattern points at timing, which is a guess), more than 2 threads, another machine, a real exome, whether the reads that moved are again those of mapping quality 0 (that was seen in the first round and not re-examined here).
+24. **Step 3, contig check, said to catch a wrong build.** It compares the BAM header with the reference index it is given. Re-run with the whole folder on GRCh37 (GRCh37 chr21 as `genome.fasta`, page block verbatim): `533472 + 0 primary mapped (100.00% : N/A)`, and no line from the contig check (`chr21 48129895` on both sides). Held against the GRCh38 index, that BAM header printed 48,129,895 against 46,709,983. With that BAM and the GRCh38 targets, the page's part 5 printed 338 and 0.0104 (338 of 338 targets under threshold). The script header, README and page now say what the check does and does not catch, and that the build has to be known from the reference's source and checksum. `plants/heavy_plants.txt`.
+25. **Step 8, "the fourth and fifth add up to the third" (page text).** False in general: HIGH or MODERATE sites at or above 1% are in neither. The page now says the third is at least the fourth plus the fifth. This repository's script never printed that sentence. On the 7 test variants the three numbers are 4, 0 and 4.
+26. **"None of the 7 test variants is in gnomAD."** Re-checked against the test frequency file: six positions are absent and chr21:14965206 is present with another allele (T>C; the call is T>G). The wording is now "has an exact allele match in the test frequency file". The file is gnomAD r2.1.1 lifted over to GRCh38: its contig lines say `assembly=38`, its header declares liftover fields, and `bcftools norm -c w` found 0 reference-allele mismatches in its 2,913,424 records against the test reference. gnomAD r2.1.1 itself is on GRCh37. `freqfile/results.txt`.
+27. **Conventions without a source** (second review, should-fix 3). A source was looked for on 14 December for the three numbers below. Where none was found the text now reads "a working convention with no single published source; laboratories set their own".
+
+    | Number | Source found? | What was read |
+    |---|---|---|
+    | Duplicate fraction under about 0.10 to 0.20 | No | Rehm et al., "ACMG clinical laboratory standards for next-generation sequencing", Genetics in Medicine 15:733–747 (2013), doi 10.1038/gim.2013.92, https://www.nature.com/articles/gim201392 : it lists the fraction of duplicate reads as a quality metric a laboratory should track and set its own threshold for, and gives no number. Read through an automated summary of the page, not line by line. |
+    | 95% of target bases at 20x | No | The same document gives, as an example for an exome at 100x mean coverage, 90 to 95% of target bases at 10x or more, and says a minimum threshold cannot be recommended for every laboratory. No document was found that sets 95% at 20x. Same caveat on how it was read. |
+    | Population frequency below 1% | Yes, as a figure in use, not as a rule | Pedersen et al., "Effective variant filtering and expected candidate variant yield in studies of rare human disease", npj Genomic Medicine 6:60 (2021), doi 10.1038/s41525-021-00227-3: candidates were filtered "with gnomAD AF (below 0.001 for de novo and dominant and below 0.01 for recessive modes of inheritance)". Gudmundsson et al., Human Mutation 43:1012–1030 (2022), doi 10.1002/humu.24309: "An allele frequency of >1% is considered strong evidence that the variant is benign (BS1); however, certain recessive disorders can have common pathogenic variants that rise above this threshold". Both read in the fetched full text. |
+
+    Places that carry the first two numbers with the new wording: `scripts/04_mark_duplicates.sh` and `scripts/05_coverage.sh` (comments), README (steps 4 and 5 of the table), the code page (parts 4 and 5, Check), the captions of posts 9 and 10. The 1% wording with its sources: `scripts/08_filter_variants.sh` (comment), the code page (part 8), the caption of post 13 (without the citation, for length).
+28. **Ti/Tv range.** The text called GATK's 3.0 to 3.3 "a convention". GATK's page gives it as the expected value range for whole-exome germline data and says the value varies with the length of flanking sequence. It is now called an expected range, not a pass mark, and the padding qualifier stays beside it.
+29. **README disclaimer.** The README's third line now reads "Not for clinical use". The earlier wording used a word this project does not use, even inside a disclaimer.
+
+### Planted faults re-run for this round
+
+Page blocks run verbatim; only the input files differ. All are simulated faults built from the test data.
+
+| Step | Fault planted | What the commands printed | Caught |
+|---|---|---|---|
+| 3 | Whole folder on GRCh37 (reference and index both GRCh37) | 100.00% primary mapped; nothing from the contig check | no |
+| 3 | 10% read pairs sampled from 40 kb of chr22 (26,673 pairs) | 93.35% primary mapped; 15,662 of the 53,346 planted reads mapped | partly |
+| 5 | `targets.bed` naming the chromosome `21` | one mosdepth warning, then `0` and `-nan` | no; step 1 checks the names |
+| 7 | One record with a REF allele that disagrees with the reference (chr21:29326136, REF given as A where the reference has T) | `8` and `8`; the record annotated as a BACH1 missense variant; no warning beyond the three VEP always prints here | no |
+| 9 | `genes.bed` naming the chromosome `21` | 40 rows, every gene `.`; nothing from the comparison; `40` and `40` | no |
+| 9 | Low-coverage list cut to its first 33 lines | 33 rows; nothing from the comparison; `33` and `33` | no |
+
+Files: `plants/light_plants.txt`, `plants/heavy_plants.txt`. The README table "What each check was shown to catch, and what got past it" has these rows.
+
+### What was run after the changes of this round
+
+- One more full run from an empty folder with a fresh download (`runD/`): the data script, the nine step scripts, the fixture test and the planted-fault test all exit 0, and all 27 compared outputs (alignment records, metrics, coverage files, variant records, tables and script output) are identical to the third run of the first round (`compare_C_D.txt`).
+- The code page's blocks were run again as its copy buttons give them: 128 of 128 checks.
+
+### Still not shown, after this round
+
+- Why bwa-mem2 2.2.1 gives different records on a busy machine with more than one batch; its behaviour with more than 2 threads, on another machine, on a real exome.
+- Any planted fault on real data.
+- The GRCh37 chr21 sequence is still the hap.py repository's file, not compared with another source.
+- The two ACMG statements in correction 27 were read through an automated summary of the publisher's page.
+- A frequency by population group, the Ensembl cache with MANE Select, hap.py benchmarking, a real exome, the conda environment and macOS remain not run.

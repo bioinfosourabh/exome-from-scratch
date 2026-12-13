@@ -2,7 +2,8 @@
 # Step 5. Coverage over the targets with mosdepth.
 # Numbers to check: the named list of targets with under 95% of their bases at 20x,
 # beside the fraction of all target bases at 20x or more.
-# 0.95 or more is a common laboratory target. The mean alone hides the gaps, and so
+# 95% of target bases at 20x is a working convention with no single published source;
+# laboratories set their own. The mean alone hides the gaps, and so
 # does one overall fraction.
 # The test targets.bed holds coding bases only (GENCODE CDS records), so stop codons
 # and splice sites are outside it and their coverage is not reported here.

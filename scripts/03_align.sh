@@ -6,7 +6,11 @@
 # of the same kit. It falls when reads that do not belong to this reference are mixed in.
 # It cannot catch a wrong genome build: the test reads aligned to GRCh37 chr21 print the
 # same 100.00% (VERIFICATION.md, "Review of parts 3 to 9"). The contig check at the end
-# of this script is what catches that.
+# of this script compares the BAM header with the reference index named in REF_FAI. It
+# stops when a BAM from one build is used with the reference of another. It prints
+# nothing when the reads were aligned to the wrong build and REF_FAI is that same wrong
+# reference: know the build from the reference's source and checksum
+# (VERIFICATION.md, "Second review of parts 3 to 9").
 set -euo pipefail
 
 # Variables.
@@ -17,13 +21,21 @@ OUT_DIR="${OUT_DIR:-results}"
 THREADS="${THREADS:-2}"
 # Threads for bwa-mem2 mem, and the number of input bases it reads per batch (-K).
 # The bwa-mem2 help describes -K as "process INT input bases in each batch regardless
-# of nThreads (for reproducibility)". Without -K, bwa-mem2 2.2.1 was not repeatable on
-# the verification machine, with 2 threads and with 1: reads that map equally well to
-# several places (mapping quality 0) were placed differently from run to run, and the
-# duplicate count in step 4 moved between 142, 143 and 144 pairs. With -K 100000000
-# every run recorded in VERIFICATION.md gave identical alignment records. The test
-# reads (about 53 million bases) fit in one such batch; data larger than one batch was
-# not tested here.
+# of nThreads (for reproducibility)". That is not a promise that two runs give the same
+# file. What was observed on the verification machine with bwa-mem2 2.2.1
+# (VERIFICATION.md, "Second review of parts 3 to 9"):
+# - The trimmed test reads hold 53,367,550 bases, so with -K 100000000 they fit in one
+#   batch, and every one-batch run on record gave identical alignment records (25 test
+#   runs: one thread or two, idle machine or busy).
+# - With more than one batch the records differed from run to run when the machine was
+#   busy, with -K or without: with both cores kept busy, -K 10000000 (6 batches) gave 2
+#   record sets in 4 runs and no -K (6 batches) gave 4 in 4. On an idle machine each of
+#   those settings gave one record set in 4 runs.
+# - Downstream, the duplicate count of step 4 moved between 142, 143 and 144 pairs
+#   (0.000532, 0.000536, 0.00054); the numbers of steps 5 and 6 did not move.
+# A real exome is many batches: do not expect two runs to give identical BAM files.
+# Compare the numbers of the later steps within a tolerance you set beforehand. Why the
+# output varies was not investigated.
 ALIGN_THREADS="${ALIGN_THREADS:-1}"
 BATCH_BASES="${BATCH_BASES:-100000000}"
 REF="${REF:-${DATA_DIR}/genome.fasta}"

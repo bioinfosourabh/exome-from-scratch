@@ -5,7 +5,8 @@
 #
 # Fixture: tests/fixtures/review_nrip1_extra_splice_csq.vcf.gz, from the independent
 # review of this repository. It is the NRIP1 missense record of the test run
-# (chr21:14965206 T>G, MODERATE, not in gnomAD) with one extra CSQ entry added:
+# (chr21:14965206 T>G, MODERATE; the test frequency file holds that position with
+# another allele, T>C, so there is no exact match) with one extra CSQ entry added:
 # BACH1 splice_polypyrimidine_tract_variant&intron_variant, LOW impact.
 #
 # The test runs scripts/08_filter_variants.sh itself on the fixture, with the

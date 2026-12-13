@@ -2,7 +2,8 @@
 # Step 4. Mark duplicate read pairs with GATK MarkDuplicates (Picard).
 # Numbers to check, for every library row of the metrics file: PERCENT_DUPLICATION,
 # a fraction from 0 to 1, and ESTIMATED_LIBRARY_SIZE beside it.
-# Under about 0.10 to 0.20 is a convention for exomes, not a law.
+# Under about 0.10 to 0.20 is a working convention with no single published source;
+# laboratories set their own.
 # What the fraction cannot catch:
 #   - A library with few distinct fragments that is sequenced shallowly. The fraction
 #     rises with depth, so the same thin library passes at low depth and fails at high

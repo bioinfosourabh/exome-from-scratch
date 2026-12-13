@@ -23,7 +23,9 @@ OUT_DIR="${OUT_DIR:-results}"
 # Name of the allele frequency subfield inside CSQ.
 # gnomAD_AF matches step 7 in gtf mode, the only mode run so far.
 AF_FIELD="${AF_FIELD:-gnomAD_AF}"
-# Frequency ceiling. 0.01 is a convention, and stricter values are common for dominant disease.
+# Frequency ceiling. Below 0.01 is a working convention, not a rule; laboratories set their
+# own. Pedersen et al. 2021 (npj Genom Med 6:60) used 0.01 for recessive and 0.001 for
+# dominant and de novo models.
 AF_MAX="${AF_MAX:-0.01}"
 # Transcript rule.
 #   all   Every transcript is tested; a site passes the impact test when any transcript
