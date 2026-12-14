@@ -1,0 +1,10 @@
+test_1.fastq.gz: OK
+test_2.fastq.gz: OK
+genome.fasta: OK
+genome.fasta.fai: OK
+genome.dict: OK
+chr21_gencode.gtf: OK
+gnomAD.r2.1.1.vcf.gz: OK
+gnomAD.r2.1.1.vcf.gz.tbi: OK
+  338 targets.bed
+   31 genes.bed

@@ -1,0 +1,11 @@
+7
+0
+4
+0
+4
+14965206 NRIP1 missense_variant MODERATE .
+15847750 USP25 missense_variant MODERATE .
+15849765 USP25 splice_polypyrimidine_tract_variant&intron_variant LOW .
+25592941 MRPL39 missense_variant MODERATE .
+26924451 ADAMTS5 missense_variant MODERATE .
+29326046 BACH1 splice_polypyrimidine_tract_variant&intron_variant LOW .

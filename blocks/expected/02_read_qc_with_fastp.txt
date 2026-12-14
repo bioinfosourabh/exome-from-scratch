@@ -1,0 +1,8 @@
+Read1 after filtering:
+total reads: 266736
+Q30 bases: 0(0%)
+...
+Filtering result:
+reads passed filter: 533472
+...
+0

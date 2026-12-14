@@ -1,0 +1,2 @@
+SN	0	number of SNPs:	7
+Ti/Tv 0.00
